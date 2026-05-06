@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DESFILARTE* — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #111111;
+    --white: #f5f5f3;
+    --gray: #c8c8c4;
+    --gray-dark: #444440;
+    --gold: #c9a84c;
+    --gold-light: #e8d08a;
+    --bg: #1a1a18;
+    --surface: #222220;
+    --surface2: #2c2c2a;
+    --red: #e24b4a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--white); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+  /* ── LOGIN ── */
+  #login-screen {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 2rem;
+    text-align: center;
+  }
+  .login-brand { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; letter-spacing: 0.08em; margin-bottom: 0.25rem; }
+  .login-brand em { color: var(--gold); font-style: normal; }
+  .login-sub { font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gray); margin-bottom: 2.5rem; }
+  .login-input {
+    width: 100%; max-width: 280px; background: var(--surface);
+    border: 1px solid var(--surface2); color: var(--white);
+    padding: 0.9rem 1rem; font-family: 'DM Sans', sans-serif; font-size: 1rem;
+    letter-spacing: 0.1em; text-align: center; outline: none;
+    transition: border-color 0.2s; margin-bottom: 1rem;
+  }
+  .login-input:focus { border-color: var(--gold); }
+  .login-input::placeholder { color: var(--gray-dark); letter-spacing: 0.05em; }
+  .login-btn {
+    width: 100%; max-width: 280px; background: var(--gold); border: none;
+    color: var(--black); padding: 0.9rem; font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .login-btn:hover { background: var(--gold-light); }
+  .login-error { font-size: 0.75rem; color: var(--red); letter-spacing: 0.1em; margin-top: 0.75rem; opacity: 0; transition: opacity 0.2s; }
+  .login-error.show { opacity: 1; }
+
+  /* ── ADMIN ── */
+  #admin-screen { display: none; flex-direction: column; min-height: 100vh; }
+
+  .admin-header {
+    background: var(--surface); border-bottom: 1px solid var(--surface2);
+    padding: 1rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .admin-brand { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.1em; color: var(--gold); }
+  .admin-brand span { color: var(--gray); font-size: 0.65rem; letter-spacing: 0.2em; font-family: 'DM Sans', sans-serif; margin-left: 8px; text-transform: uppercase; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); display: inline-block; animation: blink 1s infinite; margin-right: 6px; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+  .live-label { font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--red); }
+
+  .admin-body { padding: 1.5rem; flex: 1; overflow-y: auto; }
+
+  /* current look card */
+  .current-card {
+    background: var(--surface); border: 1px solid var(--gold);
+    padding: 1.5rem; margin-bottom: 1.25rem; position: relative;
+  }
+  .current-label { font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.4rem; }
+  .current-look-num { font-family: 'Bebas Neue', sans-serif; font-size: 4rem; line-height: 1; color: var(--white); }
+  .current-votes { font-size: 0.75rem; color: var(--gray); margin-top: 0.3rem; }
+  .current-avg { position: absolute; top: 1.5rem; right: 1.5rem; text-align: right; }
+  .avg-num { font-family: 'Bebas Neue', sans-serif; font-size: 3rem; color: var(--gold); line-height: 1; }
+  .avg-label { font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray); }
+
+  /* nav btns */
+  .nav-btns { display: flex; gap: 10px; margin-bottom: 1.25rem; }
+  .nav-btns button { flex: 1; padding: 0.9rem; font-family: 'DM Sans', sans-serif; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: all 0.15s; }
+  .btn-prev { background: transparent; border: 1px solid var(--gray-dark); color: var(--gray); }
+  .btn-prev:hover:not(:disabled) { border-color: var(--gray); color: var(--white); }
+  .btn-prev:disabled { opacity: 0.3; cursor: not-allowed; }
+  .btn-next { background: var(--gold); border: none; color: var(--black); font-weight: 500; }
+  .btn-next:hover:not(:disabled) { background: var(--gold-light); }
+  .btn-next:disabled { background: var(--gray-dark); color: var(--gray); cursor: not-allowed; }
+
+  /* section title */
+  .section-title { font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gray); margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--surface2); }
+
+  /* star bars */
+  .star-bars { margin-bottom: 1.5rem; }
+  .star-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .star-bar-label { font-size: 0.7rem; color: var(--gray); width: 16px; text-align: right; }
+  .star-bar-track { flex: 1; height: 6px; background: var(--surface2); }
+  .star-bar-fill { height: 100%; background: var(--gold); transition: width 0.5s ease; }
+  .star-bar-count { font-size: 0.65rem; color: var(--gray-dark); width: 24px; text-align: right; }
+  .star-bar-pct { font-size: 0.65rem; color: var(--gray); width: 28px; text-align: right; }
+
+  /* looks grid */
+  .looks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; margin-bottom: 1.5rem; }
+  .look-chip { background: var(--surface); border: 1px solid var(--surface2); padding: 0.6rem 0.4rem; text-align: center; cursor: pointer; transition: all 0.15s; }
+  .look-chip:hover { border-color: var(--gray-dark); }
+  .look-chip.active { border-color: var(--gold); background: rgba(201,168,76,0.08); }
+  .look-chip.past { opacity: 0.45; }
+  .look-chip.future { opacity: 0.25; cursor: default; }
+  .chip-num { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; color: var(--white); }
+  .chip-avg { font-size: 0.6rem; color: var(--gold); margin-top: 2px; min-height: 14px; }
+
+  /* ranking */
+  .ranking-list { margin-bottom: 1.5rem; }
+  .rank-row { display: flex; align-items: center; gap: 12px; padding: 0.7rem 0; border-bottom: 1px solid var(--surface2); }
+  .rank-pos { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; color: var(--gray-dark); width: 20px; }
+  .rank-pos.gold { color: var(--gold); }
+  .rank-look { flex: 1; font-size: 0.85rem; font-weight: 500; }
+  .rank-votes { font-size: 0.65rem; color: var(--gray-dark); }
+  .rank-score { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: var(--gold); }
+
+  /* buttons */
+  .btn-gold { background: var(--gold); border: none; color: var(--black); padding: 0.9rem; font-family: 'DM Sans', sans-serif; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; cursor: pointer; width: 100%; margin-bottom: 0.75rem; transition: background 0.2s; }
+  .btn-gold:hover { background: var(--gold-light); }
+  .btn-outline { background: transparent; border: 1px solid var(--gray-dark); color: var(--gray); padding: 0.8rem; font-family: 'DM Sans', sans-serif; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; width: 100%; margin-bottom: 0.5rem; transition: all 0.2s; }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-danger { background: transparent; border: 1px solid #5a1a1a; color: #a05050; padding: 0.7rem; font-family: 'DM Sans', sans-serif; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; width: 100%; transition: all 0.2s; margin-top: 0.25rem; }
+  .btn-danger:hover { border-color: var(--red); color: var(--red); }
+
+  /* resultados finales */
+  #results-screen { display: none; flex-direction: column; min-height: 100vh; padding: 2rem 1.5rem; }
+  .results-back { background: none; border: none; color: var(--gold); font-family: 'DM Sans', sans-serif; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; margin-bottom: 1.5rem; padding: 0; }
+  .results-title { font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; letter-spacing: 0.05em; color: var(--white); margin-bottom: 0.25rem; }
+  .results-title em { color: var(--gold); font-style: normal; }
+  .results-sub { font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gray); margin-bottom: 2rem; }
+  .results-podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-bottom: 2rem; }
+  .podium-item { text-align: center; flex: 1; max-width: 100px; }
+  .podium-look { font-family: 'Bebas Neue', sans-serif; font-size: 1rem; margin-bottom: 4px; }
+  .podium-score { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: var(--gold); }
+  .podium-bar { background: var(--gold); width: 100%; }
+  .podium-pos { font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray); margin-top: 4px; }
+  .result-full-row { display: flex; align-items: center; gap: 12px; padding: 0.7rem 0; border-bottom: 1px solid var(--surface2); }
+  .rfr-pos { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; color: var(--gray-dark); width: 22px; }
+  .rfr-pos.g { color: var(--gold); }
+  .rfr-look { flex: 1; font-size: 0.85rem; font-weight: 500; }
+  .rfr-bar-wrap { width: 80px; height: 4px; background: var(--surface2); }
+  .rfr-bar { height: 100%; background: var(--gold); }
+  .rfr-votes { font-size: 0.65rem; color: var(--gray-dark); width: 32px; text-align: right; }
+  .rfr-score { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; color: var(--gold); min-width: 36px; text-align: right; }
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="login-screen">
+  <div class="login-brand">DESFILARTE<em>*</em></div>
+  <div class="login-sub">Panel de control</div>
+  <input type="password" class="login-input" id="pwd-input" placeholder="Contraseña" onkeydown="if(event.key==='Enter')checkPwd()">
+  <button class="login-btn" onclick="checkPwd()">Acceder</button>
+  <div class="login-error" id="login-error">Contraseña incorrecta</div>
+</div>
+
+<!-- ══ ADMIN ══ -->
+<div id="admin-screen">
+  <div class="admin-header">
+    <div class="admin-brand">DESFILARTE<span>* Admin</span></div>
+    <div style="display:flex;align-items:center">
+      <span class="live-dot"></span>
+      <span class="live-label">En directo</span>
+    </div>
+  </div>
+
+  <div class="admin-body" id="admin-body">
+
+    <div class="current-card">
+      <div class="current-label">Ahora en pasarela</div>
+      <div class="current-look-num" id="cur-look">—</div>
+      <div class="current-votes" id="cur-votes">Sin look activo</div>
+      <div class="current-avg">
+        <div class="avg-num" id="cur-avg">—</div>
+        <div class="avg-label">media</div>
+      </div>
+    </div>
+
+    <div class="nav-btns">
+      <button class="btn-prev" id="btn-prev" onclick="adminPrev()">← Anterior</button>
+      <button class="btn-next" id="btn-next" onclick="adminNext()">Siguiente look →</button>
+    </div>
+
+    <div class="section-title">Distribución de estrellas</div>
+    <div class="star-bars" id="star-bars"></div>
+
+    <div class="section-title">Todos los looks</div>
+    <div class="looks-grid" id="looks-grid"></div>
+
+    <div class="section-title">Clasificación en directo</div>
+    <div class="ranking-list" id="ranking-list"></div>
+
+    <div class="section-title">Control de pantalla del público</div>
+    <div style="display:flex;flex-direction:column;gap:0.6rem;margin-bottom:1.5rem">
+      <button class="btn-gold" style="background:rgba(201,168,76,0.12);border:1px solid var(--gold);color:var(--gold)" onclick="setScreen('starting')">✦ Mostrar "La pasarela está a punto de empezar"</button>
+      <button class="btn-gold" onclick="setScreen('voting')">▶ Activar votación del look actual</button>
+      <button class="btn-gold" style="background:rgba(201,168,76,0.12);border:1px solid var(--gold);color:var(--gold)" onclick="setScreen('waiting')">⏳ Poner en espera entre looks</button>
+      <button class="btn-gold" style="background:#2a1a1a;border:1px solid #e24b4a;color:#e24b4a" onclick="setScreen('finished')">🏆 Finalizar pasarela — mostrar Top 3 al público</button>
+      <button class="btn-gold" style="background:var(--surface);border:1px solid var(--gray-dark);color:var(--gray)" onclick="setScreen('thanks')">★ Mostrar "Gracias por participar"</button>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--surface2);padding:0.75rem 1rem;margin-bottom:1.5rem;font-size:0.7rem;color:var(--gray-dark);letter-spacing:0.08em">
+      PANTALLA ACTUAL DEL PÚBLICO: <span id="current-screen-label" style="color:var(--gold);font-weight:500">—</span>
+    </div>
+
+    <button class="btn-outline" style="margin-bottom:0.5rem" onclick="showResults()">Ver resultados en este panel →</button>
+    <button class="btn-outline" onclick="logout()">Cerrar sesión</button>
+    <button class="btn-danger" onclick="resetAll()">⚠ Reiniciar todos los votos</button>
+
+  </div>
+</div>
+
+<!-- ══ RESULTADOS ══ -->
+<div id="results-screen">
+  <button class="results-back" onclick="showAdmin()">← Volver al admin</button>
+  <div class="results-title">RESULTADOS <em>FINALES</em></div>
+  <div class="results-sub">DESFILARTE* · Clasificación completa</div>
+  <div class="results-podium" id="results-podium"></div>
+  <div id="results-full"></div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  CONTRASEÑA — cámbiala antes de subir
+// ══════════════════════════════════════════
+const PASSWORD = 'desfilarte2025';
+
+const STORAGE_KEY = 'desfilarte_state';
+const VOTES_KEY   = 'desfilarte_votes';
+const TOTAL_LOOKS = 35;
+
+let currentLook = -1;
+
+// ── AUTH ──
+function checkPwd() {
+  const val = document.getElementById('pwd-input').value;
+  const err = document.getElementById('login-error');
+  if (val === PASSWORD) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('admin-screen').style.display = 'flex';
+    loadState();
+    setInterval(renderAdmin, 2000);
+  } else {
+    err.classList.add('show');
+    document.getElementById('pwd-input').value = '';
+    setTimeout(() => err.classList.remove('show'), 2000);
+  }
+}
+
+function logout() {
+  document.getElementById('admin-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('pwd-input').value = '';
+}
+
+// ── ESTADO ──
+function loadState() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    const s = JSON.parse(raw);
+    currentLook = s.look !== undefined ? s.look : -1;
+  }
+  renderAdmin();
+}
+
+function saveState() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  const existing = raw ? JSON.parse(raw) : {};
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...existing, look: currentLook, screen: existing.screen || 'waiting' }));
+}
+
+function setScreen(screen) {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  const existing = raw ? JSON.parse(raw) : {};
+  const labels = {
+    starting: '✦ A punto de empezar',
+    voting:   '▶ Votación activa',
+    waiting:  '⏳ En espera',
+    finished: '🏆 Top 3 visible',
+    thanks:   '★ Gracias por participar'
+  };
+  const confirmMsgs = {
+    starting: '¿Mostrar "La pasarela está a punto de empezar" al público?',
+    voting:   '¿Activar la votación del ' + (currentLook >= 0 ? lookLabel(currentLook) : 'look actual') + ' para el público?',
+    waiting:  '¿Poner en espera al público (entre looks)?',
+    finished: '¿Finalizar la pasarela? El público verá el Top 3.',
+    thanks:   '¿Mostrar la pantalla de "Gracias por participar"?'
+  };
+  if (!confirm(confirmMsgs[screen])) return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...existing, look: currentLook, screen }));
+  document.getElementById('current-screen-label').textContent = labels[screen] || screen;
+  renderAdmin();
+}
+
+function readVotes() {
+  try {
+    const raw = localStorage.getItem(VOTES_KEY);
+    return raw ? JSON.parse(raw) : Array.from({length:TOTAL_LOOKS}, ()=>[0,0,0,0,0]);
+  } catch(e) { return Array.from({length:TOTAL_LOOKS}, ()=>[0,0,0,0,0]); }
+}
+
+function totalVotes(idx) { return readVotes()[idx].reduce((a,b)=>a+b,0); }
+function avgScore(idx) {
+  const v = readVotes()[idx];
+  const t = v.reduce((a,b)=>a+b,0);
+  if (!t) return null;
+  return v.reduce((acc,n,i)=>acc+n*(i+1),0)/t;
+}
+function lookLabel(idx) { return 'LOOK ' + String(idx+1).padStart(2,'0'); }
+
+// ── ADMIN RENDER ──
+function renderAdmin() {
+  // show current screen label
+  const st = localStorage.getItem(STORAGE_KEY);
+  if (st) {
+    const parsed = JSON.parse(st);
+    const labels = { starting:'✦ A punto de empezar', voting:'▶ Votación activa', waiting:'⏳ En espera', finished:'🏆 Top 3 visible', thanks:'★ Gracias por participar' };
+    const lbl = document.getElementById('current-screen-label');
+    if (lbl) lbl.textContent = labels[parsed.screen] || parsed.screen || '—';
+  }
+
+  // current card
+  if (currentLook < 0) {
+    document.getElementById('cur-look').textContent = '—';
+    document.getElementById('cur-votes').textContent = 'Sin look activo · Pulsa "Siguiente look" para empezar';
+    document.getElementById('cur-avg').textContent = '—';
+  } else {
+    document.getElementById('cur-look').textContent = lookLabel(currentLook);
+    const t = totalVotes(currentLook);
+    document.getElementById('cur-votes').textContent = t + (t===1?' voto registrado':' votos registrados');
+    const avg = avgScore(currentLook);
+    document.getElementById('cur-avg').textContent = avg !== null ? avg.toFixed(2) : '—';
+  }
+
+  // nav btns
+  document.getElementById('btn-prev').disabled = currentLook <= 0;
+  document.getElementById('btn-next').disabled = currentLook >= TOTAL_LOOKS-1;
+  document.getElementById('btn-next').textContent = currentLook < 0 ? 'Activar primer look →' : 'Siguiente look →';
+
+  // star bars
+  const barsEl = document.getElementById('star-bars');
+  if (currentLook >= 0) {
+    const votes = readVotes();
+    const d = votes[currentLook];
+    const t = d.reduce((a,b)=>a+b,0);
+    barsEl.innerHTML = [5,4,3,2,1].map(s => {
+      const v = d[s-1];
+      const pct = t>0 ? Math.round(v/t*100) : 0;
+      return `<div class="star-bar-row">
+        <span class="star-bar-label">${s}★</span>
+        <div class="star-bar-track"><div class="star-bar-fill" style="width:${pct}%"></div></div>
+        <span class="star-bar-count">${v}</span>
+        <span class="star-bar-pct">${pct}%</span>
+      </div>`;
+    }).join('');
+  } else {
+    barsEl.innerHTML = '<p style="font-size:0.75rem;color:var(--gray-dark)">Activa el primer look para ver la distribución</p>';
+  }
+
+  // looks grid
+  const grid = document.getElementById('looks-grid');
+  grid.innerHTML = '';
+  for (let i=0; i<TOTAL_LOOKS; i++) {
+    const chip = document.createElement('div');
+    const avg = avgScore(i);
+    let cls = 'look-chip';
+    if (i === currentLook) cls += ' active';
+    else if (i < currentLook) cls += ' past';
+    else cls += ' future';
+    chip.className = cls;
+    chip.innerHTML = `<div class="chip-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="chip-avg">${avg!==null?avg.toFixed(1)+'★':''}</div>`;
+    if (i <= currentLook || currentLook < 0) {
+      chip.onclick = () => { currentLook = i; saveState(); renderAdmin(); };
+    }
+    grid.appendChild(chip);
+  }
+
+  // ranking
+  const ranked = Array.from({length:TOTAL_LOOKS},(_,i)=>i)
+    .filter(i => avgScore(i)!==null)
+    .sort((a,b)=>(avgScore(b)||0)-(avgScore(a)||0));
+  const rankEl = document.getElementById('ranking-list');
+  if (!ranked.length) {
+    rankEl.innerHTML = '<p style="font-size:0.75rem;color:var(--gray-dark)">Sin datos aún</p>';
+  } else {
+    rankEl.innerHTML = ranked.map((idx,pos) => `
+      <div class="rank-row">
+        <span class="rank-pos${pos===0?' gold':''}">${pos+1}</span>
+        <span class="rank-look">${lookLabel(idx)}</span>
+        <span class="rank-votes">${totalVotes(idx)} votos</span>
+        <span class="rank-score">${(avgScore(idx)||0).toFixed(2)}</span>
+      </div>`).join('');
+  }
+}
+
+function adminNext() {
+  if (currentLook < TOTAL_LOOKS-1) {
+    currentLook++;
+    saveState();
+    renderAdmin();
+  }
+}
+function adminPrev() {
+  if (currentLook > 0) {
+    currentLook--;
+    saveState();
+    renderAdmin();
+  }
+}
+
+// ── RESULTADOS ──
+function showResults() {
+  document.getElementById('admin-screen').style.display = 'none';
+  document.getElementById('results-screen').style.display = 'flex';
+
+  const scored = Array.from({length:TOTAL_LOOKS},(_,i)=>i)
+    .filter(i=>avgScore(i)!==null)
+    .sort((a,b)=>(avgScore(b)||0)-(avgScore(a)||0));
+
+  if (!scored.length) {
+    document.getElementById('results-podium').innerHTML = '<p style="color:var(--gray);font-size:0.8rem">Sin votos registrados</p>';
+    document.getElementById('results-full').innerHTML = '';
+    return;
+  }
+
+  const top3 = scored.slice(0,3);
+  const order = top3.length>=3 ? [top3[1],top3[0],top3[2]] : top3;
+  const heights = [100,140,80];
+  document.getElementById('results-podium').innerHTML = order.map((idx,pos)=>{
+    const rank = top3.indexOf(idx);
+    return `<div class="podium-item">
+      <div class="podium-look">${lookLabel(idx)}</div>
+      <div class="podium-score">${(avgScore(idx)||0).toFixed(2)}</div>
+      <div class="podium-bar" style="height:${heights[pos]}px"></div>
+      <div class="podium-pos">${rank===0?'1.º':rank===1?'2.º':'3.º'}</div>
+    </div>`;
+  }).join('');
+
+  const maxAvg = avgScore(scored[0]) || 5;
+  document.getElementById('results-full').innerHTML = scored.map((idx,pos)=>{
+    const av = avgScore(idx)||0;
+    const pct = Math.round(av/maxAvg*100);
+    return `<div class="result-full-row">
+      <span class="rfr-pos${pos===0?' g':''}">${pos+1}</span>
+      <span class="rfr-look">${lookLabel(idx)}</span>
+      <div class="rfr-bar-wrap"><div class="rfr-bar" style="width:${pct}%"></div></div>
+      <span class="rfr-votes">${totalVotes(idx)}v</span>
+      <span class="rfr-score">${av.toFixed(2)}</span>
+    </div>`;
+  }).join('');
+}
+
+function showAdmin() {
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('admin-screen').style.display = 'flex';
+}
+
+function resetAll() {
+  if (confirm('¿Seguro que quieres borrar TODOS los votos? Esta acción no se puede deshacer.')) {
+    localStorage.removeItem(VOTES_KEY);
+    localStorage.removeItem(STORAGE_KEY);
+    currentLook = -1;
+    const lbl = document.getElementById('current-screen-label');
+    if (lbl) lbl.textContent = '—';
+    renderAdmin();
+  }
+}
+</script>
+</body>
+</html>
